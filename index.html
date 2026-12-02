@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Theatre Résumé Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF0F4; --surface:#FFFFFF; --ink:#17213A; --muted:#5B6478; --line:#CBD0DB; --soft:#F5F6F9;
+  --tape:#F5C518; --tape-ink:#17213A; --ok:#1F7A4D; --warn:#A4360F; --focus:#2C5BD6;
+  --display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body:"Public Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1322; --surface:#171F35; --ink:#E7EAF2; --muted:#9AA3B8; --line:#2E3956; --soft:#1D2640;
+    --tape:#F5C518; --tape-ink:#17213A; --ok:#5FD39A; --warn:#FF9C73; --focus:#8FB0FF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1322; --surface:#171F35; --ink:#E7EAF2; --muted:#9AA3B8; --line:#2E3956; --soft:#1D2640;
+  --tape:#F5C518; --tape-ink:#17213A; --ok:#5FD39A; --warn:#FF9C73; --focus:#8FB0FF;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+img{max-width:100%}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,input,textarea,select{font:inherit;color:inherit}
+
+.wrap{max-width:1320px;margin:0 auto;padding:28px 20px 120px}
+header.top{padding:8px 0 28px;max-width:62ch}
+header.top h1{font-family:var(--display);font-weight:900;font-size:clamp(2.6rem,6vw,4.4rem);line-height:.92;letter-spacing:.005em;margin:0 0 14px;text-transform:none}
+header.top h1 span{display:inline-block;background:var(--tape);color:var(--tape-ink);padding:0 .18em;transform:rotate(-1.2deg);margin-left:.05em}
+header.top p{margin:0;color:var(--muted);max-width:58ch}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media (min-width:1040px){ .layout{grid-template-columns:minmax(0,560px) minmax(0,1fr)} }
+
+/* steps */
+.step{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 22px 20px;margin-bottom:16px}
+.step-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.num{flex:none;font-family:var(--display);font-weight:800;font-size:1.25rem;line-height:1;background:var(--tape);color:var(--tape-ink);padding:6px 9px 5px;transform:rotate(-2deg);min-width:2.1em;text-align:center}
+.step:nth-child(even) .num{transform:rotate(1.5deg)}
+.step h2{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1.05;margin:0}
+.q{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.hint{font-size:.86rem;color:var(--muted);background:var(--soft);border-left:3px solid var(--tape);padding:8px 12px;margin:12px 0 14px;border-radius:0 4px 4px 0}
+.opt{font-weight:400;color:var(--muted);font-size:.82rem}
+
+label.f{display:block;font-size:.84rem;font-weight:600;margin:0 0 4px}
+.field{margin-bottom:12px}
+input[type=text],input[type=email],input[type=tel],input[type=url],textarea,select{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:9px 10px;font-size:.95rem}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 11px;font-size:.84rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--tape);color:var(--tape-ink);border-color:var(--tape)}
+.chip.add{background:transparent}
+.chip:hover{border-color:var(--ink)}
+
+/* repeat rows */
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--soft);position:relative}
+.row-grid{display:grid;grid-template-columns:84px 1fr 1fr;gap:8px}
+.row-grid .w2{grid-column:span 2}
+.row-grid .w3{grid-column:1 / -1}
+@media (max-width:520px){.row-grid{grid-template-columns:84px 1fr}.row-grid .w2{grid-column:span 1}}
+.row-grid label{font-size:.74rem;font-weight:600;color:var(--muted);display:block;margin-bottom:2px}
+.row-grid input{padding:7px 8px;font-size:.9rem}
+.row-tools{display:flex;gap:4px;justify-content:flex-end;margin-top:8px}
+.icon-btn{background:transparent;border:1px solid transparent;border-radius:4px;padding:3px 8px;font-size:.8rem;color:var(--muted);cursor:pointer}
+.icon-btn:hover{border-color:var(--line);color:var(--ink)}
+.icon-btn.del:hover{color:var(--warn)}
+.add-row{margin-top:10px;background:transparent;border:1.5px dashed var(--line);border-radius:4px;padding:9px;width:100%;font-weight:600;font-size:.9rem;cursor:pointer;color:var(--ink)}
+.add-row:hover{border-color:var(--ink)}
+.check{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-top:4px}
+
+/* preview column */
+.pv-col{position:relative}
+@media (min-width:1040px){ .pv-sticky{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));max-height:calc(100vh - 32px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;padding-right:4px} }
+.pv-bar{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:5px 10px;font-size:.84rem;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.ctl{display:flex;gap:8px;align-items:center;font-size:.84rem;color:var(--muted)}
+.fit{font-size:.86rem;font-weight:600;display:flex;align-items:center;gap:6px;margin-left:auto}
+.fit.ok{color:var(--ok)} .fit.over{color:var(--warn)}
+.fit::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+
+.paper-frame{background:#5E6577;border-radius:6px;padding:18px;overflow:hidden}
+.paper-scale{transform-origin:top left}
+.paper{width:8.5in;height:11in;background:#fff;color:#000;padding:.6in;box-shadow:0 2px 14px rgba(0,0,0,.35);overflow:hidden;position:relative}
+.paper .over-line{position:absolute;left:0;right:0;border-top:2px dashed #C0392B}
+.r{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.22}
+.r.serif{font-family:"Times New Roman",Times,serif}
+.r .nm{text-align:center;font-weight:700;font-size:20pt;line-height:1.1}
+.r .tg{text-align:center;letter-spacing:.06em;margin-top:2pt}
+.r .ct{text-align:center;white-space:pre-wrap}
+.r .sh{font-weight:700;text-transform:uppercase;border-bottom:.75pt solid #000;margin-top:11pt;padding-bottom:1pt;margin-bottom:3pt;font-size:1.04em}
+.r .sb{font-weight:700;font-style:italic;margin-top:6pt}
+.r table{width:100%;border-collapse:collapse;table-layout:fixed}
+.r td{padding:0 6pt 0 0;vertical-align:top;overflow-wrap:anywhere}
+.r tr.hd td{font-style:italic;font-size:.91em;padding-top:2pt}
+.r .empty{color:#8a8f99;text-align:center;margin-top:2.2in;font-family:var(--body)}
+
+.dl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{border:0;border-radius:5px;padding:12px 18px;font-weight:700;font-size:.98rem;cursor:pointer;background:var(--ink);color:var(--surface)}
+.btn.alt{background:var(--tape);color:var(--tape-ink)}
+.btn:disabled{opacity:.5;cursor:progress}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600;padding:9px 14px;font-size:.88rem}
+.small-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.note{font-size:.84rem;color:var(--muted);margin-top:10px}
+
+.skip-toggle{margin-top:12px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft)}
+.step-body[hidden]{display:none}
+.step.skipped{background:transparent;border-style:dashed}
+.step.skipped .num{opacity:.55}
+.photo-row{display:flex;gap:14px;align-items:flex-start;margin-top:6px}
+.photo-thumb{flex:none;width:72px;height:90px;border:1.5px dashed var(--line);border-radius:4px;background:var(--soft) center/cover no-repeat}
+.photo-thumb.has{border-style:solid}
+.photo-btns{display:flex;gap:8px;flex-wrap:wrap}
+.photo-note{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.photo-mode{border:0;padding:0;margin:10px 0 0}
+.photo-mode legend{font-size:.82rem;font-weight:600;padding:0;margin-bottom:4px}
+.photo-mode label{display:flex;gap:8px;align-items:center;font-size:.88rem;margin-top:3px}
+.paper.hs-page{margin-top:18px}
+.paper[hidden]{display:none}
+.r.hs{height:100%;display:flex;align-items:center;justify-content:center}
+.r.hs figure{margin:0;width:7.3in}
+.r.hs img{display:block;width:7.3in;height:9.125in;object-fit:cover;border:.75pt solid #000;box-shadow:3pt 3pt 0 #c8c8c8}
+.r.hs figcaption{text-align:right;font-weight:700;margin-top:8pt;line-height:1.1}
+.stmt-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.r .hdr{display:flex;align-items:center;gap:14pt}
+.r .hdr img{width:1.15in;height:1.4375in;object-fit:cover;flex:none}
+.r .hdr .htx{flex:1;min-width:0}
+.r .lb{font-weight:700}
+.tips{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 22px;margin-top:16px}
+.tips h3{font-family:var(--display);font-weight:800;font-size:1.35rem;margin:0 0 8px}
+.tips ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.92rem}
+.tips li{margin-bottom:4px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:5px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:30;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.mob-bar{display:none}
+@media (max-width:1039px){
+  .mob-bar{display:flex;position:fixed;left:0;right:0;bottom:0;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);z-index:20}
+  .mob-bar .btn{flex:1;padding:11px 10px;font-size:.92rem}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Theatre résumé <span>builder</span></h1>
+    <p>Build one résumé you can use for college auditions and applications, scholarships, summer programs, jobs and internships, or to hand to a teacher writing you a letter of recommendation. Answer the questions one section at a time. Your résumé builds itself as you type, and you can download it as a PDF or a Word document. Skip anything that doesn’t apply to you.</p>
+  </header>
+
+  <div class="layout">
+    <main id="form" aria-label="Résumé questions">
+
+      <section class="step" id="s-about">
+        <div class="step-head"><div class="num" aria-hidden="true">1</div><div><h2>About you</h2><p class="q">Who are you, and how can people reach you?</p></div></div>
+        <div class="field" style="margin-top:14px"><label class="f" for="name">Full name</label><input type="text" id="name" data-k="name" autocomplete="name" placeholder="First and last name"></div>
+        <div class="field">
+          <span class="f" style="font-size:.84rem;font-weight:600">What do you do in theatre? <span class="opt">Pick all that fit — this becomes the line under your name.</span></span>
+          <div class="chips" id="roles"></div>
+          <input type="text" id="roleOther" placeholder="Add another title, then press Enter" aria-label="Add another theatre title">
+        </div>
+        <div class="grid2">
+          <div class="field"><label class="f" for="email">Email</label><input type="email" id="email" data-k="email" autocomplete="email" placeholder="you@email.com"></div>
+          <div class="field"><label class="f" for="phone">Phone</label><input type="tel" id="phone" data-k="phone" autocomplete="tel" placeholder="(555) 555-5555"></div>
+        </div>
+        <div class="field"><label class="f" for="website">Website or reel link <span class="opt">optional</span></label><input type="url" id="website" data-k="website" placeholder="yourname.com"></div>
+        <div class="field">
+          <span class="f" style="font-size:.84rem;font-weight:600">Headshot <span class="opt">optional</span></span>
+          <div class="photo-row">
+            <div class="photo-thumb" id="photoThumb" aria-hidden="true"></div>
+            <div>
+              <div class="photo-btns">
+                <button type="button" class="btn ghost" id="photoPick">Add a headshot</button>
+                <button type="button" class="btn ghost" id="photoRemove" hidden>Remove</button>
+              </div>
+              <p class="photo-note">JPG or PNG, cropped to a portrait shape. Use a plain photo without a border or name printed on it. Include one for auditions and casting. Leave it off for most scholarships, academic applications and letters of recommendation, and check any application’s instructions.</p>
+              <fieldset class="photo-mode" id="photoMode" hidden>
+                <legend>Where should it go?</legend>
+                <label><input type="radio" name="photoMode" value="beside"> Beside my name on the résumé</label>
+                <label><input type="radio" name="photoMode" value="page"> On its own page after the résumé</label>
+              </fieldset>
+            </div>
+          </div>
+          <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+        <div class="hint">Use an email address that sounds professional — firstname.lastname works well. Schools, scholarship committees and employers will reply to it, so pick one you check often.</div>
+      </section>
+
+      <section class="step" data-skip="statement">
+        <div class="step-head"><div class="num" aria-hidden="true">2</div><div><h2>What you’re looking for</h2><p class="q">What is this résumé for?</p></div></div>
+        <div class="field" style="margin-top:14px">
+          <span class="f" style="font-size:.84rem;font-weight:600">I’m interested in <span class="opt">Pick all that fit. These appear on a “Seeking” line.</span></span>
+          <div class="chips" id="seekChips"></div>
+          <input type="text" id="seekOther" placeholder="Add another, then press Enter" aria-label="Add another opportunity">
+        </div>
+        <div class="field">
+          <label class="f" for="statement">Professional statement <span class="opt">One or two sentences about who you are as an artist.</span></label>
+          <textarea id="statement" data-k="statement" placeholder="Versatile performer and stage manager with four years of school and community theatre experience, eager to grow as a storyteller on and off the stage."></textarea>
+          <div class="stmt-foot"><button type="button" class="btn ghost" id="stmtStarter">Write a starter sentence</button><span id="wordCount" class="opt"></span></div>
+        </div>
+        <div class="hint">Keep it short and specific to you. Readers see hundreds of these, so name the kind of work you love rather than saying you’re “passionate about theatre.” If you’re using this for different things, such as an audition and a scholarship, change your choices here and download a version for each.</div>
+      </section>
+
+      <section class="step" data-skip="acting" data-rep="acting">
+        <div class="step-head"><div class="num" aria-hidden="true">3</div><div><h2>Acting on stage</h2><p class="q">What shows have you been cast in?</p></div></div>
+        <div class="hint">List stage roles here and film in step 6. Ensemble and featured-ensemble roles count. School, community, church and summer-camp productions all belong.</div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add a show</button>
+      </section>
+
+      <section class="step" data-skip="directing" data-rep="directing">
+        <div class="step-head"><div class="num" aria-hidden="true">4</div><div><h2>Directing</h2><p class="q">Have you directed, assistant directed or choreographed a show?</p></div></div>
+        <div class="hint">Include student-directed one-acts, assistant directing, choreography and music direction. Under Supervisor, name the teacher or producer who oversaw the production. These appear under Theatre experience on your résumé.</div>
+        <label class="check" style="margin:0 0 12px"><input type="checkbox" id="dirNoSup" data-k="dirNoSup"> Leave the Supervisor column off my résumé</label>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add a show</button>
+        <datalist id="directingRoles">
+          <option value="Director"><option value="Co-director"><option value="Student director"><option value="Assistant director"><option value="Choreographer"><option value="Assistant choreographer"><option value="Music director"><option value="Dance captain">
+        </datalist>
+      </section>
+
+      <section class="step" data-skip="tech" data-rep="tech">
+        <div class="step-head"><div class="num" aria-hidden="true">5</div><div><h2>Crew, design &amp; stage management</h2><p class="q">What have you worked on behind the scenes?</p></div></div>
+        <div class="hint">Examples: stage manager, assistant stage manager, light board operator, sound designer, run crew, costume crew, props master, set construction.</div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add a show</button>
+      </section>
+
+      <section class="step" data-skip="film" data-rep="film">
+        <div class="step-head"><div class="num" aria-hidden="true">6</div><div><h2>Film &amp; video</h2><p class="q">Have you acted in any film, video or commercial work?</p></div></div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add a project</button>
+      </section>
+
+      <section class="step" data-skip="writing" data-rep="writing">
+        <div class="step-head"><div class="num" aria-hidden="true">7</div><div><h2>Writing</h2><p class="q">Have you written plays or other original work?</p></div></div>
+        <div class="hint">Plays, musicals, monologues, screenplays, poetry, short stories and theatre reviews all count. List work that was produced, read aloud, published or entered in a contest, and work you’re still developing.</div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add a piece</button>
+        <datalist id="writingForms">
+          <option value="Full-length play"><option value="One-act play"><option value="Ten-minute play"><option value="Musical (book)"><option value="Musical (lyrics)"><option value="Monologue"><option value="Screenplay"><option value="Short film script"><option value="Poetry"><option value="Short story"><option value="Theatre review">
+        </datalist>
+        <datalist id="writingStatus">
+          <option value="Produced"><option value="Staged reading"><option value="Table read"><option value="Published"><option value="Contest winner"><option value="Contest finalist"><option value="Submitted"><option value="In development">
+        </datalist>
+      </section>
+
+      <section class="step" data-skip="education">
+        <div class="step-head"><div class="num" aria-hidden="true">8</div><div><h2>Education &amp; training</h2><p class="q">Where have you gone to school, and where have you studied your craft?</p></div></div>
+        <div data-rep="schools" style="margin-top:14px">
+          <div class="hint" style="margin-top:0">List your high school first. Add colleges too: dual credit, early college, a degree you’re working on, or one you’ve finished.</div>
+          <div class="rows"></div>
+          <button class="add-row" type="button">Add a school</button>
+        </div>
+        <div data-rep="training" style="margin-top:22px">
+          <div class="hint">Add training outside your regular classes: private voice lessons, dance studios, acting workshops, summer intensives, choir, Thespian conference workshops.</div>
+          <div class="rows"></div>
+          <button class="add-row" type="button">Add training</button>
+        </div>
+      </section>
+
+      <section class="step" data-skip="skills">
+        <div class="step-head"><div class="num" aria-hidden="true">9</div><div><h2>Special skills &amp; interests</h2><p class="q">What else can you do?</p></div></div>
+        <div class="chips" id="skillChips" style="margin-top:14px"></div>
+        <label class="f" for="skills">Your skills <span class="opt">Tap ideas above or type your own. Be specific: “British RP dialect” beats “accents.”</span></label>
+        <textarea id="skills" data-k="skills" placeholder="Dialects, stage combat, instruments, languages, sports, tumbling…"></textarea>
+      </section>
+
+      <section class="step" data-skip="theatreAwards" data-rep="theatreAwards">
+        <div class="step-head"><div class="num" aria-hidden="true">10</div><div><h2>Theatre &amp; performance awards</h2><p class="q">Have you been recognized for your work in theatre?</p></div></div>
+        <div class="hint">UIL One Act Play awards, Thespian festival superiors, banquet awards, community theatre honors, honor society inductions.</div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add an award</button>
+      </section>
+
+      <section class="step" data-skip="eduAwards" data-rep="eduAwards">
+        <div class="step-head"><div class="num" aria-hidden="true">11</div><div><h2>Academic awards</h2><p class="q">What have you earned in the classroom?</p></div></div>
+        <div class="hint">Honor roll, academic decathlon, scholarships, AP Scholar, honor societies, top-ten percent.</div>
+        <div class="rows"></div>
+        <button class="add-row" type="button">Add an award</button>
+      </section>
+
+      <section class="step" data-skip="service">
+        <div class="step-head"><div class="num" aria-hidden="true">12</div><div><h2>Volunteer &amp; community service</h2><p class="q">How do you give back?</p></div></div>
+        <textarea id="service" data-k="service" style="margin-top:14px" aria-label="Volunteer and community service" placeholder="Volunteer at a local food bank once a week. Habitat for Humanity build days."></textarea>
+      </section>
+
+      <section class="step" data-skip="activities">
+        <div class="step-head"><div class="num" aria-hidden="true">13</div><div><h2>Other activities</h2><p class="q">What do you do outside the theatre?</p></div></div>
+        <div class="hint">Schools, scholarship committees and employers all want to see who you are outside the theatre. Sports, clubs, band, a part-time job, caring for family and leadership roles all count.</div>
+        <textarea id="activities" data-k="activities" aria-label="Other activities" placeholder="Varsity soccer; National Honor Society; part-time job at…"></textarea>
+      </section>
+
+      <aside class="tips">
+        <h3>Before you send it</h3>
+        <ul>
+          <li>Keep it to one page. The meter above the preview tells you if it runs over.</li>
+          <li>Be honest. Whoever reads this knows you’re in high school, and plenty of students with little experience are accepted, cast and awarded scholarships.</li>
+          <li>Check the spelling of every show title, role, school and name.</li>
+          <li>Keep the type between 10 and 12 points. Start at 11.</li>
+          <li>Asking for a letter of recommendation? Send your résumé with the request so your recommender has your experience in front of them.</li>
+          <li>Tailor it. Skip sections or change your “What is this résumé for?” choices to make a version for each audition, application or scholarship.</li>
+          <li>Save your answers file so you can come back and update it next year.</li>
+        </ul>
+      </aside>
+    </main>
+
+    <aside class="pv-col" id="preview" aria-label="Résumé preview">
+      <div class="pv-sticky">
+        <div class="pv-bar">
+          <div class="ctl">Type size
+            <div class="seg" id="fsSeg"><button type="button" data-v="10">10</button><button type="button" data-v="11">11</button><button type="button" data-v="12">12</button></div>
+          </div>
+          <div class="ctl">Font
+            <div class="seg" id="fontSeg"><button type="button" data-v="sans">Arial</button><button type="button" data-v="serif">Times New Roman</button></div>
+          </div>
+          <label class="ctl"><input type="checkbox" id="sortNewest"> Newest first</label>
+          <label class="ctl"><input type="checkbox" id="showHeaders"> Column labels</label>
+          <div class="fit" id="fit" role="status" aria-live="polite"></div>
+        </div>
+        <div class="paper-frame" id="frame"><div class="paper-scale" id="scale"><div class="paper"><div class="r" id="rez"></div></div><div class="paper hs-page" id="hsPage" hidden><div class="r hs" id="hsInner"></div></div></div></div>
+        <div class="dl">
+          <button class="btn" type="button" id="dlPdf">Download PDF</button>
+          <button class="btn alt" type="button" id="dlDocx">Download Word</button>
+        </div>
+        <div class="small-tools">
+          <button class="btn ghost" type="button" id="saveJson">Save answers file</button>
+          <button class="btn ghost" type="button" id="loadJson">Open answers file</button>
+          <button class="btn ghost" type="button" id="sample">Show an example</button>
+          <button class="btn ghost" type="button" id="reset">Start over</button>
+          <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="note">Your answers are kept in this browser while you work. On a shared computer, save the answers file and click Start over when you finish.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="mob-bar">
+  <button class="btn ghost" type="button" id="mobPreview">Preview</button>
+  <button class="btn" type="button" id="mobPdf">PDF</button>
+  <button class="btn alt" type="button" id="mobDocx">Word</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+/* ---------- Resume model → blocks ---------- */
+function clean(s) { return (s == null ? "" : String(s)).replace(/\s+/g, " ").trim(); }
+function hasAny(row, keys) { return keys.some(k => clean(row[k])); }
+function yearKey(y) { const m = clean(y).match(/\d{4}/g); return m ? Math.max(...m.map(Number)) : -1; }
+function sortRows(rows, on) { return on ? rows.slice().sort((a, b) => yearKey(b.year) - yearKey(a.year)) : rows; }
+
+function buildBlocks(d) {
+  const newest = d.sortNewest !== false;
+  const out = [];
+  const credit = [
+    { key: "year", label: "Year", w: 0.08 },
+    { key: "show", label: "Show", w: 0.27 },
+    { key: "role", label: "Role", w: 0.21 },
+    { key: "where", label: "Where", w: 0.24 },
+    { key: "director", label: "Director", w: 0.20 },
+  ];
+  const tableOf = (cols, rows) => ({
+    kind: "table",
+    cols: cols.map(c => ({ label: c.label, w: c.w })),
+    rows: rows.map(r => cols.map(c => clean(r[c.key]))),
+  });
+  const keep = (rows, keys) => (rows || []).filter(r => hasAny(r, keys));
+
+  const sk = d.skip || {};
+  const seeking = (d.seeking || []).map(clean).filter(Boolean);
+  if (!sk.statement && (clean(d.statement) || seeking.length)) {
+    const st = { title: "Professional statement", blocks: [] };
+    if (clean(d.statement)) st.blocks.push({ kind: "text", text: clean(d.statement) });
+    if (seeking.length) st.blocks.push({ kind: "text", label: "Seeking: ", text: seeking.join(", ") });
+    out.push(st);
+  }
+
+  const acting = sk.acting ? [] : sortRows(keep(d.acting, ["show", "role"]), newest);
+  const directing = sk.directing ? [] : sortRows(keep(d.directing, ["show", "role"]), newest);
+  const tech = sk.tech ? [] : sortRows(keep(d.tech, ["show", "role"]), newest);
+  const groups = [
+    { label: "Acting", rows: acting, cols: credit },
+    { label: "Directing", rows: directing, cols: d.dirNoSup
+      ? credit.map(c => c.key === "role" ? { ...c, label: "Position" } : c.key === "director" ? { ...c, key: "_blank", label: "" } : c)
+      : credit.map(c => c.key === "role" ? { ...c, label: "Position" } : c.key === "director" ? { ...c, label: "Supervisor" } : c) },
+    { label: "Production & technical", rows: tech, cols: credit.map(c => c.key === "role" ? { ...c, label: "Position" } : c) },
+  ].filter(g => g.rows.length);
+  if (groups.length) {
+    const sec = { title: "Theatre experience", blocks: [] };
+    groups.forEach(g => {
+      // Subheadings only when there is more than one kind of credit
+      if (groups.length > 1) sec.blocks.push({ kind: "sub", text: g.label });
+      sec.blocks.push(tableOf(g.cols, g.rows));
+    });
+    out.push(sec);
+  }
+  const film = sk.film ? [] : sortRows(keep(d.film, ["show", "role"]), newest);
+  if (film.length) out.push({ title: "Film", blocks: [tableOf(credit, film)] });
+
+  const writing = sk.writing ? [] : sortRows(keep(d.writing, ["title"]), newest);
+  if (writing.length) out.push({ title: "Writing", blocks: [tableOf([
+    { key: "year", label: "Year", w: 0.08 },
+    { key: "title", label: "Title", w: 0.27 },
+    { key: "form", label: "Type", w: 0.19 },
+    { key: "status", label: "Status", w: 0.20 },
+    { key: "where", label: "Where", w: 0.26 },
+  ], writing)] });
+
+  const edu = [];
+  const schools = sk.education ? [] : keep(d.schools, ["school"]);
+  if (schools.length) {
+    edu.push({ kind: "table", header: false,
+      cols: [{ label: "", w: 0.30 }, { label: "", w: 0.44 }, { label: "", w: 0.26 }],
+      rows: schools.map(r => [clean(r.credential), clean(r.school), clean(r.dates)]) });
+  }
+  const training = sk.education ? [] : keep(d.training, ["type", "instructor", "style"]);
+  if (training.length) {
+    edu.push(tableOf([
+      { key: "type", label: "Training", w: 0.24 },
+      { key: "style", label: "Setting / technique", w: 0.30 },
+      { key: "instructor", label: "Instructor", w: 0.26 },
+      { key: "years", label: "Years", w: 0.20 },
+    ], training));
+  }
+  if (edu.length) out.push({ title: "Education & training", blocks: edu });
+
+  if (!sk.skills && clean(d.skills)) out.push({ title: "Special skills & interests", blocks: [{ kind: "text", text: clean(d.skills) }] });
+
+  const ta = sk.theatreAwards ? [] : sortRows(keep(d.theatreAwards, ["award"]), newest);
+  if (ta.length) out.push({ title: "Theatre & performance awards", blocks: [tableOf([
+    { key: "year", label: "Year", w: 0.08 },
+    { key: "award", label: "Award", w: 0.32 },
+    { key: "part", label: "Part / show", w: 0.30 },
+    { key: "where", label: "Location / event", w: 0.30 },
+  ], ta)] });
+
+  const ea = sk.eduAwards ? [] : sortRows(keep(d.eduAwards, ["award"]), newest);
+  if (ea.length) out.push({ title: "Academic awards", blocks: [tableOf([
+    { key: "year", label: "Year", w: 0.08 },
+    { key: "award", label: "Award", w: 0.46 },
+    { key: "where", label: "Where", w: 0.46 },
+  ], ea)] });
+
+  if (!sk.service && clean(d.service)) out.push({ title: "Volunteer & community service", blocks: [{ kind: "text", text: clean(d.service) }] });
+  if (!sk.activities && clean(d.activities)) out.push({ title: "Other activities", blocks: [{ kind: "text", text: clean(d.activities) }] });
+
+  // drop header rows that would be empty
+  out.forEach(s => s.blocks.forEach(b => { if (b.kind === "table" && b.header !== false) b.header = d.showHeaders !== false; }));
+  return {
+    name: clean(d.name),
+    tagline: clean(d.tagline),
+    contact: [clean(d.email), clean(d.phone), clean(d.website)].filter(Boolean),
+    photo: (typeof d.photo === "string" && d.photo.startsWith("data:image/jpeg;base64,")) ? d.photo : "",
+    photoMode: d.photoMode === "page" ? "page" : "beside",
+    sections: out,
+  };
+}
+
+/* ---------- PDF (jsPDF) ---------- */
+function makePdf(model, opts, jsPDF) {
+  const fs = opts.fontSize || 11;
+  const font = opts.serif ? "times" : "helvetica";
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const M = 43, W = 612 - 2 * M, PH = 792;
+  const lh = fs * 1.22;
+  let y = M;
+  let overflow = false;
+  const need = h => { if (y + h > PH - M) { doc.addPage(); y = M; overflow = true; } };
+
+  doc.setTextColor(0, 0, 0);
+  const PW = 83, PHh = PW * 1.25, gap = 14;
+  const beside = !!model.photo && model.photoMode !== "page";
+  const tx0 = beside ? M + PW + gap : M, tw = beside ? W - PW - gap : W, cx = tx0 + tw / 2;
+  if (beside) { try { doc.addImage(model.photo, "JPEG", M, M, PW, PHh); } catch (e) {} }
+  const nameSize = fs + 9;
+  // vertically center the text block beside the photo
+  doc.setFont(font, "normal"); doc.setFontSize(fs);
+  const tagLines = model.tagline ? doc.splitTextToSize(model.tagline.toUpperCase(), tw) : [];
+  const conLines = model.contact.length ? doc.splitTextToSize(model.contact.join("   |   "), tw) : [];
+  const textH = nameSize * 1.1 + (tagLines.length ? 2 : 0) + (tagLines.length + conLines.length) * lh;
+  y = beside ? M + Math.max(0, (PHh - textH) / 2) : M;
+  doc.setFont(font, "bold"); doc.setFontSize(nameSize);
+  y += nameSize;
+  doc.splitTextToSize(model.name || "Your Name", tw).forEach((ln, i) => { if (i) y += nameSize * 1.1; doc.text(ln, cx, y, { align: "center" }); });
+  if (tagLines.length) {
+    doc.setFont(font, "normal"); doc.setFontSize(fs);
+    y += 2;
+    doc.setCharSpace(0.6);
+    tagLines.forEach(ln => { y += lh; doc.text(ln, cx, y, { align: "center" }); });
+    doc.setCharSpace(0);
+  }
+  if (conLines.length) {
+    doc.setFont(font, "normal"); doc.setFontSize(fs);
+    conLines.forEach(ln => { y += lh; doc.text(ln, cx, y, { align: "center" }); });
+  }
+  if (beside) y = Math.max(y, M + PHh - lh * 0.6);
+  y += lh * 0.4;
+
+  for (const sec of model.sections) {
+    need(lh * 3.5);
+    y += lh * 1.7;
+    doc.setFont(font, "bold"); doc.setFontSize(fs + 0.5);
+    doc.text(sec.title.toUpperCase(), M, y);
+    y += 3.5;
+    doc.setLineWidth(0.6); doc.line(M, y, M + W, y);
+    y += lh * 0.15;
+    for (const b of sec.blocks) {
+      if (b.kind === "sub") {
+        need(lh * 2.5);
+        y += lh * 1.4;
+        doc.setFont(font, "bolditalic"); doc.setFontSize(fs);
+        doc.text(b.text, M, y);
+      } else if (b.kind === "text") {
+        doc.setFontSize(fs);
+        let lw = 0;
+        if (b.label) { doc.setFont(font, "bold"); lw = doc.getTextWidth(b.label); }
+        doc.setFont(font, "normal");
+        const first = doc.splitTextToSize(b.text, W - lw)[0] || "";
+        const rest = b.text.slice(first.length).trim();
+        const lines = [first, ...(rest ? doc.splitTextToSize(rest, W) : [])];
+        lines.forEach((ln, i) => {
+          need(lh); y += lh;
+          if (i === 0 && b.label) { doc.setFont(font, "bold"); doc.text(b.label, M, y); doc.setFont(font, "normal"); }
+          doc.text(ln, M + (i === 0 ? lw : 0), y);
+        });
+      } else if (b.kind === "table") {
+        const xs = []; let x = M;
+        b.cols.forEach(c => { xs.push(x); x += c.w * W; });
+        const pad = 6;
+        const drawRow = (cells, style) => {
+          doc.setFont(font, style); doc.setFontSize(style === "italic" ? fs - 1 : fs);
+          const wrapped = cells.map((t, i) => t ? doc.splitTextToSize(t, b.cols[i].w * W - pad) : [""]);
+          const n = Math.max(...wrapped.map(w => w.length));
+          need(n * lh);
+          wrapped.forEach((ls, i) => ls.forEach((ln, j) => doc.text(ln, xs[i], y + lh * (j + 1))));
+          y += n * lh;
+        };
+        if (b.header) { y += 2; drawRow(b.cols.map(c => c.label), "italic"); }
+        b.rows.forEach(r => drawRow(r, "normal"));
+      }
+    }
+  }
+  if (model.photo && model.photoMode === "page") {
+    doc.addPage();
+    const nameSize2 = fs + 9, availH = PH - 2 * M - nameSize2 * 1.6;
+    const w = Math.min(W, availH / 1.25), h = w * 1.25;
+    const x = (612 - w) / 2, y0 = M + (PH - 2 * M - (h + 8 + nameSize2)) / 2;
+    doc.setFillColor(200, 200, 200); doc.rect(x + 3, y0 + 3, w, h, "F");
+    try { doc.addImage(model.photo, "JPEG", x, y0, w, h); } catch (e) {}
+    doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.75); doc.rect(x, y0, w, h, "S");
+    doc.setFont(font, "bold"); doc.setFontSize(nameSize2);
+    doc.text(model.name || "Your Name", x + w, y0 + h + 8 + nameSize2, { align: "right" });
+  }
+  return { doc, overflow };
+}
+
+/* ---------- DOCX (docx) ---------- */
+function makeDocx(model, opts, docx) {
+  const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, TableLayoutType } = docx;
+  const fs = (opts.fontSize || 11) * 2; // half-points
+  const font = opts.serif ? "Times New Roman" : "Arial";
+  const MARGIN = 864, CW = 12240 - 2 * MARGIN;
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const noBorders = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+  const run = (text, o = {}) => new TextRun({ text, font, size: o.size || fs, bold: o.bold, italics: o.italics, characterSpacing: o.spacing });
+  const children = [];
+
+  const head = [];
+  head.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 40 }, children: [run(model.name || "Your Name", { size: fs + 18, bold: true })] }));
+  if (model.tagline) head.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 }, children: [run(model.tagline.toUpperCase(), { spacing: 12 })] }));
+  if (model.contact.length) head.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [run(model.contact.join("   |   "))] }));
+  let bytes = null;
+  if (model.photo) {
+    const b64 = model.photo.split(",")[1];
+    const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+    bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  }
+  if (bytes && model.photoMode !== "page") {
+    const pw = 1660, nb = { top: none, bottom: none, left: none, right: none };
+    children.push(new Table({
+      width: { size: CW, type: WidthType.DXA }, columnWidths: [pw, CW - pw], layout: TableLayoutType.FIXED, borders: noBorders,
+      rows: [new TableRow({ children: [
+        new TableCell({ width: { size: pw, type: WidthType.DXA }, borders: nb, margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          children: [new Paragraph({ spacing: { after: 0 }, children: [new docx.ImageRun({ data: bytes, transformation: { width: 110, height: 138 } })] })] }),
+        new TableCell({ width: { size: CW - pw, type: WidthType.DXA }, borders: nb, verticalAlign: docx.VerticalAlign.CENTER, children: head }),
+      ] })],
+    }));
+  } else {
+    head.forEach(p => children.push(p));
+  }
+
+  for (const sec of model.sections) {
+    children.push(new Paragraph({
+      keepNext: true,
+      spacing: { before: 200, after: 60 },
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "000000", space: 1 } },
+      children: [run(sec.title.toUpperCase(), { bold: true, size: fs + 1 })],
+    }));
+    for (const b of sec.blocks) {
+      if (b.kind === "sub") {
+        children.push(new Paragraph({ keepNext: true, spacing: { before: 100, after: 20 }, children: [run(b.text, { bold: true, italics: true })] }));
+      } else if (b.kind === "text") {
+        children.push(new Paragraph({ spacing: { after: 0 }, children: b.label ? [run(b.label, { bold: true }), run(b.text)] : [run(b.text)] }));
+      } else if (b.kind === "table") {
+        const widths = b.cols.map(c => Math.round(c.w * CW));
+        const mkRow = (cells, italic) => new TableRow({
+          cantSplit: true,
+          children: cells.map((t, i) => new TableCell({
+            width: { size: widths[i], type: WidthType.DXA },
+            borders: { top: none, bottom: none, left: none, right: none },
+            margins: { top: 0, bottom: 0, left: 0, right: 80 },
+            children: [new Paragraph({ spacing: { after: 0 }, children: [run(t || "", { italics: italic, size: italic ? fs - 2 : fs })] })],
+          })),
+        });
+        const rows = [];
+        if (b.header) rows.push(mkRow(b.cols.map(c => c.label), true));
+        b.rows.forEach(r => rows.push(mkRow(r, false)));
+        children.push(new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, borders: noBorders, rows }));
+      }
+    }
+  }
+  const pageProps = { page: { size: { width: 12240, height: 15840 }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } };
+  const sections = [{ properties: pageProps, children }];
+  if (bytes && model.photoMode === "page") {
+    const line = { style: BorderStyle.SINGLE, size: 6, color: "000000" };
+    sections.push({ properties: Object.assign({ verticalAlign: docx.VerticalAlign.CENTER }, pageProps), children: [
+      new Table({ width: { size: CW, type: WidthType.DXA }, columnWidths: [CW], layout: TableLayoutType.FIXED,
+        borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: none, insideVertical: none },
+        rows: [new TableRow({ children: [new TableCell({ width: { size: CW, type: WidthType.DXA }, margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          borders: { top: line, bottom: line, left: line, right: line },
+          children: [new Paragraph({ spacing: { after: 0 }, children: [new docx.ImageRun({ data: bytes, transformation: { width: 700, height: 875 } })] })] })] })] }),
+      new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 120, after: 0 }, children: [run(model.name || "Your Name", { size: fs + 18, bold: true })] }),
+    ] });
+  }
+  return new Document({
+    creator: "Theatre Resume Builder",
+    title: (model.name || "Resume") + " — Theatre Resume",
+    styles: { default: { document: { run: { font, size: fs } } } },
+    sections,
+  });
+}
+
+
+
+const KEY = "theatre-resume-draft-v1";
+const ROLE_OPTS = ["Actor", "Singer", "Dancer", "Stage Manager", "Technician", "Designer", "Director", "Playwright"];
+const SEEK_OPTS = ["College admission", "BFA acting programs", "BFA musical theatre programs", "BA theatre programs", "Design & technical theatre programs", "Stage management programs", "Scholarships", "Summer intensives", "Internships", "Apprenticeships", "Paid roles", "Part-time jobs", "Community theatre roles", "Leadership positions", "Honor societies"];
+const SKILL_IDEAS = ["Dialects", "Stage combat", "Foreign languages", "Sight-reading music", "Instruments", "Tumbling / acrobatics", "Sports", "Juggling", "Light board programming", "Sound mixing", "Power tools", "Sewing", "Stage makeup", "Improv"];
+const REP = {
+  acting: { add: "show", fields: [["year","Year","2025"],["show","Show","Title of the show",2],["role","Role","Role played"],["where","Where","Theatre or school",1],["director","Director","Director’s name",1]] },
+  directing: { add: "show", fields: [["year","Year","2025"],["show","Show","Title of the show",2],["role","Position","Director, assistant director…",1,"directingRoles"],["where","Where","Theatre or school",1],["director","Supervisor","Teacher or producer",1]] },
+  tech: { add: "show", fields: [["year","Year","2025"],["show","Show","Title of the show",2],["role","Position","Stage manager, light board op…"],["where","Where","Theatre or school",1],["director","Director","Director’s name",1]] },
+  film: { add: "project", fields: [["year","Year","2025"],["show","Title","Film or project title",2],["role","Role","Role played"],["where","Where","Company or festival",1],["director","Director","Director’s name",1]] },
+  writing: { add: "piece", fields: [["year","Year","2025"],["title","Title","Title of the piece",2],["form","Type","Play, musical, poem…",2,"writingForms"],["status","Status","Produced, reading…",1,"writingStatus"],["where","Where","Theatre, festival, contest or publication",3]] },
+  schools: { add: "school", fields: [["credential","Diploma or degree","High school diploma, BFA in Acting…"],["school","School","High school or college name",2],["dates","Dates","Anticipated May 2027",3]], layout: "train" },
+  training: { add: "training", fields: [["type","Training","Voice, dance, acting…"],["style","Setting / technique","Private, studio, workshop…"],["instructor","Instructor","Teacher or studio"],["years","Years","2022–present"]] , layout: "train" },
+  theatreAwards: { add: "award", fields: [["year","Year","2025"],["award","Award","Name of the award",2],["part","Part / show","Role or position / show",1],["where","Location / event","Banquet, festival, contest",2]] },
+  eduAwards: { add: "award", fields: [["year","Year","2025"],["award","Award","Honor roll, AP Scholar…",2],["where","Where","School or event",3]] },
+};
+const SKIP_NAMES = { statement:"the professional statement", acting:"stage acting", directing:"directing", tech:"crew and design work", film:"film and video", writing:"writing",
+  education:"education and training", skills:"special skills", theatreAwards:"theatre awards", eduAwards:"academic awards",
+  service:"volunteer work", activities:"other activities" };
+const SKIP_KEYS = Object.keys(SKIP_NAMES);
+// Give every step after the first a "skip this section" switch, and wrap the rest of the step so it can fold away
+document.querySelectorAll("[data-skip]").forEach(sec => {
+  const key = sec.dataset.skip, head = sec.querySelector(".step-head");
+  const body = document.createElement("div"); body.className = "step-body";
+  while (head.nextSibling) body.append(head.nextSibling);
+  const lab = document.createElement("label"); lab.className = "check skip-toggle";
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "skip-" + key; cb.dataset.k = "skip." + key;
+  cb.addEventListener("change", () => setTimeout(renderSkip));
+  lab.append(cb, ` Skip this section. Leave ${SKIP_NAMES[key]} off my résumé.`);
+  sec.append(lab, body);
+});
+const blankRow = k => Object.fromEntries(REP[k].fields.map(f => [f[0], ""]));
+function fresh() {
+  return { name:"", roles:[], email:"", phone:"", website:"", photo:"", photoMode:"beside", statement:"", seeking:[], skip:{},
+    acting:[blankRow("acting")], directing:[], dirNoSup:false, tech:[], film:[], writing:[], training:[], theatreAwards:[], eduAwards:[],
+    schools:[{ credential:"High school diploma", school:"", dates:"" }], skills:"", service:"", activities:"",
+    fontSize:11, serif:false, sortNewest:true, showHeaders:true };
+}
+const SAMPLE = {
+  name:"Jordan Rivera", roles:["Actor","Director","Stage Manager"], email:"jordan.rivera@email.com", phone:"(281) 555-0142", website:"",
+  acting:[{year:"2025",show:"SIX: Teen Edition",role:"Anne Boleyn",where:"Lakeside High School",director:"M. Torres"},{year:"2024",show:"Blithe Spirit",role:"Madame Arcati",where:"Lakeside High School",director:"M. Torres"}],
+  tech:[{year:"2025",show:"Medea",role:"Stage Manager",where:"Lakeside High School",director:"M. Torres"}],
+  film:[],
+  directing:[{year:"2025",show:"The Bear",role:"Student director",where:"Lakeside High School",director:"M. Torres"}],
+  writing:[{year:"2025",title:"Ghost Light",form:"One-act play",status:"Staged reading",where:"New Works Night"}],
+  training:[{type:"Voice",style:"Private lessons",instructor:"Jane Doe",years:"2022–present"}],
+  theatreAwards:[{year:"2025",award:"All-Star Cast",part:"Anne Boleyn / SIX",where:"UIL One Act Play, District"}],
+  eduAwards:[{year:"2025",award:"A Honor Roll",where:"Lakeside High School"}],
+  photo:"", seeking:["BFA acting programs","Summer intensives","Internships"],
+  statement:"Versatile performer, director and stage manager eager to grow as a storyteller on and off the stage.",
+  schools:[{credential:"High school diploma",school:"Lakeside High School",dates:"Anticipated May 2027"},{credential:"Dual credit coursework",school:"Bayview College",dates:"2025–present"}],
+  skills:"British RP and Southern dialects; unarmed stage combat; conversational Spanish; juggling.",
+  service:"Weekly volunteer at a local food bank; Habitat for Humanity build days; Adopt-a-Highway cleanups.",
+  activities:"Varsity soccer; Speech & Debate (Congress); part-time barista.",
+  fontSize:11, serif:false, sortNewest:true, showHeaders:true
+};
+
+// Clean up any saved draft or answers file, including ones from the first version of this page
+function migrate(data) {
+  const base = fresh();
+  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("bad");
+  const out = Object.assign(base, data);
+  if (!Array.isArray(data.schools)) {
+    const ed = data.education || {};
+    out.schools = (ed.school || ed.grad) ? [{ credential: ed.diploma || "High school diploma", school: ed.school || "",
+      dates: ed.grad ? (ed.gradDone ? "Graduated " : "Anticipated ") + ed.grad : "" }] : base.schools;
+  }
+  delete out.education; delete out.gradDone;
+  Object.keys(REP).forEach(k => { if (!Array.isArray(out[k])) out[k] = []; out[k] = out[k].filter(r => r && typeof r === "object").map(r => Object.assign(blankRow(k), r)); });
+  ["roles", "seeking"].forEach(k => { out[k] = Array.isArray(out[k]) ? out[k].map(String) : []; });
+  ["name","email","phone","website","skills","service","activities","statement","photo"].forEach(k => out[k] = typeof out[k] === "string" ? out[k] : "");
+  if (!out.photo.startsWith("data:image/jpeg;base64,")) out.photo = "";
+  out.photoMode = out.photoMode === "page" ? "page" : "beside";
+  out.dirNoSup = out.dirNoSup === true;
+  const sk = (out.skip && typeof out.skip === "object" && !Array.isArray(out.skip)) ? out.skip : {};
+  out.skip = Object.fromEntries(SKIP_KEYS.map(k => [k, sk[k] === true]));
+  if (data.skipStatement === true) out.skip.statement = true;
+  delete out.skipStatement;
+  if (![10,11,12].includes(out.fontSize)) out.fontSize = 11;
+  return out;
+}
+let S = load();
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) {}
+  return fresh();
+}
+let saveT;
+function persistNow() {
+  clearTimeout(saveT);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { photo: "" }))); } catch (e2) {} }
+}
+function persist() { clearTimeout(saveT); saveT = setTimeout(persistNow, 300); }
+window.addEventListener("pagehide", persistNow);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") persistNow(); });
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } kids.flat().forEach(c => n.append(c)); return n; };
+const getPath = (p) => p.split(".").reduce((o, k) => o?.[k], S);
+const setPath = (p, v) => { const ks = p.split("."); let o = S; ks.slice(0, -1).forEach(k => o = o[k]); o[ks.at(-1)] = v; };
+
+/* ---- simple fields ---- */
+function bindFields() {
+  document.querySelectorAll("[data-k]").forEach(inp => {
+    const k = inp.dataset.k;
+    if (inp.type === "checkbox") inp.checked = !!getPath(k); else inp.value = getPath(k) || "";
+    if (!inp.dataset.bound) {
+      inp.dataset.bound = 1;
+      inp.addEventListener("input", () => { setPath(k, inp.type === "checkbox" ? inp.checked : inp.value); changed(); });
+    }
+  });
+}
+
+/* ---- role chips ---- */
+function renderRoles() {
+  const box = $("#roles"); box.textContent = "";
+  const all = [...ROLE_OPTS, ...S.roles.filter(r => !ROLE_OPTS.includes(r))];
+  all.forEach(r => {
+    const on = S.roles.includes(r);
+    box.append(el("button", { type:"button", class:"chip", "aria-pressed": String(on), onclick: () => {
+      S.roles = on ? S.roles.filter(x => x !== r) : [...S.roles, r]; renderRoles(); changed();
+    } }, r));
+  });
+}
+$("#roleOther").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return; e.preventDefault();
+  const v = e.target.value.trim(); if (!v) return;
+  if (!S.roles.includes(v)) S.roles.push(v);
+  e.target.value = ""; renderRoles(); changed();
+});
+
+/* ---- seeking chips ---- */
+function renderSeek() {
+  const box = $("#seekChips"); box.textContent = "";
+  const all = [...SEEK_OPTS, ...S.seeking.filter(r => !SEEK_OPTS.includes(r))];
+  all.forEach(r => {
+    const on = S.seeking.includes(r);
+    box.append(el("button", { type:"button", class:"chip", "aria-pressed": String(on), onclick: () => {
+      S.seeking = on ? S.seeking.filter(x => x !== r) : [...S.seeking, r]; renderSeek(); changed();
+    } }, r));
+  });
+}
+$("#seekOther").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return; e.preventDefault();
+  const v = e.target.value.trim(); if (!v) return;
+  if (!S.seeking.includes(v)) S.seeking.push(v);
+  e.target.value = ""; renderSeek(); changed();
+});
+function countWords() {
+  const n = ($("#statement").value.trim().match(/\S+/g) || []).length;
+  const wc = $("#wordCount");
+  wc.textContent = n ? `${n} word${n === 1 ? "" : "s"}${n > 45 ? " — try to keep it under 45" : ""}` : "";
+}
+$("#statement").addEventListener("input", countWords);
+// Lowercase our own preset labels for use mid-sentence; leave anything the student typed as they typed it
+const lowerFirst = t => (ROLE_OPTS.includes(t) || SEEK_OPTS.includes(t)) ? t.split(" ").map(w => /^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()).join(" ") : t;
+const listJoin = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + (a.length > 2 ? "," : "") + " and " + a.at(-1);
+$("#stmtStarter").addEventListener("click", () => {
+  if (S.statement.trim() && !confirm("Replace what you’ve written with a starter sentence?")) return;
+  const roles = S.roles.length ? listJoin(S.roles.map(lowerFirst)) : "theatre artist";
+  const yrs = new Set([...S.acting, ...S.directing, ...S.tech, ...S.film].map(r => (r.year || "").match(/\d{4}/)?.[0]).filter(Boolean)).size;
+  const exp = yrs > 1 ? ` with ${yrs} years of stage experience` : "";
+  const seek = S.seeking.length ? `, seeking ${listJoin(S.seeking.map(lowerFirst))}` : "";
+  S.statement = `High school ${roles}${exp}${seek}. [Add one sentence about the kind of work you love most and why.]`;
+  $("#statement").value = S.statement; countWords(); changed();
+  const ta = $("#statement"); ta.focus(); const i = S.statement.indexOf("["); if (i > -1) ta.setSelectionRange(i, S.statement.length);
+});
+
+function renderSkip() {
+  document.querySelectorAll("[data-skip]").forEach(sec => {
+    const on = !!S.skip[sec.dataset.skip];
+    sec.querySelector(".step-body").hidden = on;
+    sec.classList.toggle("skipped", on);
+  });
+}
+
+$("#dirNoSup").addEventListener("change", () => setTimeout(() => renderRep("directing")));
+
+/* ---- headshot ---- */
+function renderPhoto() {
+  const th = $("#photoThumb");
+  th.style.backgroundImage = S.photo ? `url("${S.photo}")` : "";
+  th.classList.toggle("has", !!S.photo);
+  $("#photoRemove").hidden = !S.photo;
+  $("#photoPick").textContent = S.photo ? "Replace headshot" : "Add a headshot";
+  $("#photoMode").hidden = !S.photo;
+  document.querySelectorAll('input[name="photoMode"]').forEach(r => r.checked = r.value === (S.photoMode || "beside"));
+}
+document.querySelectorAll('input[name="photoMode"]').forEach(r => r.addEventListener("change", () => { if (r.checked) { S.photoMode = r.value; changed(); } }));
+$("#photoPick").addEventListener("click", () => $("#photoFile").click());
+$("#photoRemove").addEventListener("click", () => { S.photo = ""; renderPhoto(); changed(); });
+$("#photoFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    URL.revokeObjectURL(url);
+    const ratio = 4 / 5;
+    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+    if (sw / sh > ratio) { const nw = sh * ratio; sx = (sw - nw) / 2; sw = nw; }
+    else { const nh = sw / ratio; sy = Math.max(0, (sh - nh) * 0.25); sh = nh; } // keep the face near the top
+    // Large enough to print sharply as a full-page headshot (about 160 dpi at 7.3 in wide)
+    const TW = Math.round(Math.min(1200, sw)), TH = Math.round(TW / ratio);
+    const c = document.createElement("canvas"); c.width = TW; c.height = TH;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, TW, TH);
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, TW, TH);
+    S.photo = c.toDataURL("image/jpeg", 0.85);
+    renderPhoto(); changed(); toast("Headshot added.");
+  } catch (err) { toast("That image couldn’t be read. Try a JPG or PNG."); }
+});
+
+/* ---- skill chips ---- */
+function renderSkillChips() {
+  const box = $("#skillChips"); box.textContent = "";
+  SKILL_IDEAS.forEach(s => box.append(el("button", { type:"button", class:"chip add", onclick: () => {
+    const t = S.skills.trim();
+    S.skills = t ? (t.replace(/[;,.]\s*$/, "") + "; " + s + " ") : s + " ";
+    $("#skills").value = S.skills; $("#skills").focus(); changed();
+  } }, "+ " + s)));
+}
+
+/* ---- repeaters ---- */
+function renderRep(key) {
+  const sec = document.querySelector(`[data-rep="${key}"]`);
+  const box = sec.querySelector(".rows"); box.textContent = "";
+  const cfg = REP[key];
+  S[key].forEach((row, i) => {
+    const grid = el("div", { class:"row-grid" });
+    cfg.fields.filter(([fk]) => !(key === "directing" && fk === "director" && S.dirNoSup)).forEach(([fk, label, ph, span, list]) => {
+      const id = `${key}-${i}-${fk}`;
+      const inp = el("input", list ? { type:"text", id, placeholder: ph, list, autocomplete:"off" } : { type:"text", id, placeholder: ph });
+      inp.value = row[fk] || "";
+      inp.addEventListener("input", () => { S[key][i][fk] = inp.value; changed(); });
+      let cls = "";
+      const sp = (key === "directing" && fk === "role" && S.dirNoSup) ? 2 : span;
+      if (cfg.layout !== "train") cls = sp === 2 ? "w2" : sp === 3 ? "w3" : "";
+      grid.append(el("div", cls ? { class: cls } : {}, el("label", { for: id }, label), inp));
+    });
+    if (cfg.layout === "train") grid.style.gridTemplateColumns = "1fr 1fr";
+    const tools = el("div", { class:"row-tools" },
+      el("button", { type:"button", class:"icon-btn", "aria-label":"Move up", onclick: () => move(key, i, -1) }, "↑ Up"),
+      el("button", { type:"button", class:"icon-btn", "aria-label":"Move down", onclick: () => move(key, i, 1) }, "↓ Down"),
+      el("button", { type:"button", class:"icon-btn del", onclick: () => { S[key].splice(i, 1); renderRep(key); changed(); } }, "Remove"));
+    box.append(el("div", { class:"row" }, grid, tools));
+  });
+}
+function move(key, i, d) {
+  const j = i + d; if (j < 0 || j >= S[key].length) return;
+  [S[key][i], S[key][j]] = [S[key][j], S[key][i]]; renderRep(key); changed();
+}
+Object.keys(REP).forEach(key => {
+  const sec = document.querySelector(`[data-rep="${key}"]`);
+  sec.querySelector(".add-row").addEventListener("click", () => {
+    S[key].push(blankRow(key)); renderRep(key); changed();
+    const rows = sec.querySelectorAll(".row"); rows[rows.length - 1].querySelector("input").focus();
+  });
+});
+
+/* ---- output options ---- */
+function renderOpts() {
+  document.querySelectorAll("#fsSeg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === S.fontSize)));
+  document.querySelectorAll("#fontSeg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "serif") === !!S.serif)));
+  $("#sortNewest").checked = S.sortNewest !== false;
+  $("#showHeaders").checked = S.showHeaders !== false;
+}
+document.querySelectorAll("#fsSeg button").forEach(b => b.addEventListener("click", () => { S.fontSize = +b.dataset.v; renderOpts(); changed(); }));
+document.querySelectorAll("#fontSeg button").forEach(b => b.addEventListener("click", () => { S.serif = b.dataset.v === "serif"; renderOpts(); changed(); }));
+$("#sortNewest").addEventListener("change", e => { S.sortNewest = e.target.checked; changed(); });
+$("#showHeaders").addEventListener("change", e => { S.showHeaders = e.target.checked; changed(); });
+
+/* ---- preview ---- */
+function modelData() { return Object.assign({}, S, { tagline: S.roles.join(" / ") }); }
+function renderPreview() {
+  const m = buildBlocks(modelData());
+  const r = $("#rez"); r.textContent = "";
+  r.className = "r" + (S.serif ? " serif" : "");
+  r.style.fontSize = S.fontSize + "pt";
+  r.style.setProperty("--fs", S.fontSize);
+  const blank = !m.name && !m.sections.length;
+  if (blank) { r.append(el("div", { class:"empty" }, "Start with your name in step 1 — your résumé appears here as you type.")); }
+  else {
+    const nm = el("div", { class:"nm" }, m.name || "Your Name"); nm.style.fontSize = (S.fontSize + 9) + "pt";
+    const htx = el("div", { class:"htx" }, nm);
+    if (m.tagline) htx.append(el("div", { class:"tg" }, m.tagline.toUpperCase()));
+    if (m.contact.length) htx.append(el("div", { class:"ct" }, m.contact.join("   |   ")));
+    if (m.photo && m.photoMode !== "page") { const im = el("img", { alt:"" }); im.src = m.photo; r.append(el("div", { class:"hdr" }, im, htx)); }
+    else r.append(htx);
+    m.sections.forEach(sec => {
+      r.append(el("div", { class:"sh" }, sec.title));
+      sec.blocks.forEach(b => {
+        if (b.kind === "sub") r.append(el("div", { class:"sb" }, b.text));
+        else if (b.kind === "text") r.append(el("div", {}, b.label ? el("span", { class:"lb" }, b.label) : "", b.text));
+        else {
+          const t = el("table"), cg = el("colgroup");
+          b.cols.forEach(c => cg.append(el("col", { style:`width:${(c.w*100).toFixed(2)}%` })));
+          t.append(cg);
+          if (b.header) t.append(el("tr", { class:"hd" }, b.cols.map(c => el("td", {}, c.label))));
+          b.rows.forEach(row => t.append(el("tr", {}, row.map(c => el("td", {}, c)))));
+          r.append(t);
+        }
+      });
+    });
+  }
+  // separate headshot page
+  const hp = $("#hsPage"), hi = $("#hsInner");
+  hi.textContent = "";
+  hi.className = "r hs" + (S.serif ? " serif" : "");
+  const showHs = !blank && !!m.photo && m.photoMode === "page";
+  hp.hidden = !showHs;
+  if (showHs) {
+    const im = el("img", { alt:"Headshot" }); im.src = m.photo;
+    const cap = el("figcaption", {}, m.name || "Your Name"); cap.style.fontSize = (S.fontSize + 9) + "pt";
+    hi.append(el("figure", {}, im, cap));
+  }
+  // fit check: use jsPDF dry run when available, else DOM
+  let over = false;
+  if (window.jspdf && !blank) { try { over = makePdf(m, { fontSize:S.fontSize, serif:S.serif }, window.jspdf.jsPDF).overflow; } catch (e) {} }
+  else { const p = r.parentElement; over = r.scrollHeight > p.clientHeight - 2 * 0.6 * 96; }
+  const fit = $("#fit");
+  if (blank) { fit.className = "fit"; fit.textContent = ""; }
+  else if (over) { fit.className = "fit over"; fit.textContent = "Runs past one page — trim or use smaller type"; }
+  else { fit.className = "fit ok"; fit.textContent = "Fits on one page"; }
+  scalePaper();
+}
+function scalePaper() {
+  const frame = $("#frame"), sc = $("#scale");
+  const avail = frame.clientWidth - 36, pw = 8.5 * 96;
+  const k = Math.min(1, avail / pw);
+  const pages = $("#hsPage").hidden ? 1 : 2;
+  sc.style.transform = `scale(${k})`;
+  sc.style.width = pw + "px";
+  frame.style.height = ((11 * 96 * pages + 18 * (pages - 1)) * k + 36) + "px";
+}
+window.addEventListener("resize", scalePaper);
+
+let pvT;
+function changed() { persist(); clearTimeout(pvT); pvT = setTimeout(renderPreview, 120); }
+
+function renderAll() { bindFields(); renderRoles(); renderSeek(); renderPhoto(); countWords(); renderSkip(); renderSkillChips(); Object.keys(REP).forEach(renderRep); renderOpts(); renderPreview(); }
+
+/* ---- downloads ---- */
+const dlCap = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3400); }
+async function offer(filename, blob) {
+  const dl = await dlCap;
+  if (dl) {
+    try { const res = await dl.save({ filename, data: blob }); if (res.status === "saved") toast("Saved " + filename); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === "declined") return;
+      if (c === "rate_limited") toast("A save is already waiting for you — finish that one first.");
+      else if (c === "host_unavailable") toast("This app can’t save files. Open this page in a browser or on a computer.");
+      else toast("Downloads aren’t available here. Try opening this page in a browser.");
+    }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = el("a", { href:url, download:filename }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const baseName = () => ((S.name || "Theatre").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "Theatre") + "-Resume";
+function needName() { if (S.name.trim()) return false; toast("Add your name in step 1 first."); $("#name").focus(); return true; }
+
+async function doPdf(btn) {
+  if (needName()) return;
+  if (!window.jspdf) { toast("The PDF maker is still loading. Try again in a moment."); return; }
+  btn.disabled = true;
+  try {
+    const { doc, overflow } = makePdf(buildBlocks(modelData()), { fontSize:S.fontSize, serif:S.serif }, window.jspdf.jsPDF);
+    await offer(baseName() + ".pdf", doc.output("blob"));
+    if (overflow) setTimeout(() => toast("Heads up: this runs past one page."), 3600);
+  } finally { btn.disabled = false; }
+}
+async function doDocx(btn) {
+  if (needName()) return;
+  if (!window.docx) { toast("The Word maker is still loading. Try again in a moment."); return; }
+  btn.disabled = true;
+  try {
+    const blob = await window.docx.Packer.toBlob(makeDocx(buildBlocks(modelData()), { fontSize:S.fontSize, serif:S.serif }, window.docx));
+    await offer(baseName() + ".docx", blob);
+  } catch (e) { toast("The Word file couldn’t be built. Try the PDF instead."); }
+  finally { btn.disabled = false; }
+}
+$("#dlPdf").addEventListener("click", e => doPdf(e.currentTarget));
+$("#dlDocx").addEventListener("click", e => doDocx(e.currentTarget));
+$("#mobPdf").addEventListener("click", e => doPdf(e.currentTarget));
+$("#mobDocx").addEventListener("click", e => doDocx(e.currentTarget));
+$("#mobPreview").addEventListener("click", () => $("#preview").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+
+/* ---- answers file, sample, reset ---- */
+$("#saveJson").addEventListener("click", () => offer(baseName() + "-answers.json", new Blob([JSON.stringify(S, null, 2)], { type:"application/json" })));
+$("#loadJson").addEventListener("click", () => $("#jsonFile").click());
+$("#jsonFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    S = migrate(JSON.parse(await f.text()));
+    renderAll(); persist(); toast("Answers loaded.");
+  } catch (err) { toast("That file isn’t a résumé answers file. Choose the .json file this page saved."); }
+});
+$("#sample").addEventListener("click", () => {
+  const hasWork = S.name.trim() || S.acting.some(r => r.show) || S.photo;
+  if (hasWork && !confirm("Replace your answers with the example? Save your answers file first if you want to keep them.")) return;
+  S = migrate(JSON.parse(JSON.stringify(SAMPLE))); renderAll(); persist(); toast("Example loaded. Click Start over to clear it.");
+});
+$("#reset").addEventListener("click", () => {
+  if (!confirm("Clear every answer on this page?")) return;
+  S = fresh(); try { localStorage.removeItem(KEY); } catch (e) {} renderAll(); toast("Cleared.");
+});
+
+renderAll();
+window.addEventListener("load", renderPreview);
+
+</script>
+</body>
+</html>
